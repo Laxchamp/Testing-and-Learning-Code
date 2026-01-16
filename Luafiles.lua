@@ -1,43 +1,52 @@
-local Players = game:GetService("Players")
-local checkpoints = workspace.Checkpoints:GetChildren()
-table.sort(checkpoints, function(a, b)
-	return tonumber(a.Name) < tonumber(b.Name)
+local seat = script.Parent
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local drifting = false
+local driftForce = 0
+local maxDriftForce = 120
+local driftIncrease = 200
+local driftDecay = 300
+
+UIS.InputBegan:Connect(function(input, gp)
+	if gp then return end
+	if input.KeyCode == Enum.KeyCode.LeftShift then
+		drifting = true
+	end
 end)
 
-local lapsRequired = 3
-local progress = {}
-
-Players.PlayerAdded:Connect(function(player)
-	progress[player] = {
-		checkpoint = 1,
-		lap = 1
-	}
+UIS.InputEnded:Connect(function(input)
+	if input.KeyCode == Enum.KeyCode.LeftShift then
+		drifting = false
+	end
 end)
 
-Players.PlayerRemoving:Connect(function(player)
-	progress[player] = nil
+RunService.RenderStepped:Connect(function(dt)
+	if not seat.Occupant then return end
+
+	local char = seat.Occupant.Parent
+	local root = char:FindFirstChild("HumanoidRootPart")
+	if not root then return end
+
+	local steer = seat.Steer
+	local forward = root.CFrame.LookVector
+	local right = root.CFrame.RightVector
+
+	if drifting then
+		driftForce = math.clamp(
+			driftForce + driftIncrease * dt,
+			0,
+			maxDriftForce
+		)
+	else
+		driftForce = math.clamp(
+			driftForce - driftDecay * dt,
+			0,
+			maxDriftForce
+		)
+	end
+
+	if driftForce > 0 then
+		root.Velocity += right * steer * driftForce * dt
+	end
 end)
-
-for i, checkpoint in ipairs(checkpoints) do
-	checkpoint.Touched:Connect(function(hit)
-		local humanoid = hit.Parent:FindFirstChild("Humanoid")
-		if not humanoid then return end
-
-		local player = Players:GetPlayerFromCharacter(hit.Parent)
-		if not player then return end
-
-		local data = progress[player]
-		if data.checkpoint == i then
-			data.checkpoint += 1
-
-			if data.checkpoint > #checkpoints then
-				data.checkpoint = 1
-				data.lap += 1
-
-				if data.lap > lapsRequired then
-					print(player.Name .. " finished the race!")
-				end
-			end
-		end
-	end)
-end
