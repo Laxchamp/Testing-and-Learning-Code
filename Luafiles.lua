@@ -1,14 +1,13 @@
-local timerLabel = script.Parent
-local timeLeft = 60
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local event = ReplicatedStorage:WaitForChild("RaceCountdown")
 
-while timeLeft >= 0 do
-    local minutes = math.floor(timeLeft / 60)
-    local seconds = timeLeft % 60
+local label = script.Parent.CountdownLabel
 
-    timerLabel.Text = string.format("%02d:%02d", minutes, seconds)
+event.OnClientEvent:Connect(function(text)
+	label.Text = tostring(text)
 
-    task.wait(1)
-    timeLeft = timeLeft - 1
-end
-
-timerLabel.Text = "TIME UP!"
+	if text == "GO!" then
+		wait(1)
+		label.Visible = false
+	end
+end)
